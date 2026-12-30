@@ -16,33 +16,41 @@
 
 ## Errors
 
-Every error uses Spring's `ProblemDetail`, plus two fields of our own:
+Every error has the same shape, our own `ProblemResponse` record. It follows
+RFC 9457 but leaves out `type` and `title`, because `code` and `status` already
+say the same thing.
 
-- `code`: always present. A fixed name for the error. Clients check this, not
-  the text in `detail`.
-- `errors`: only when validation fails. Lists every invalid field, not just the
-  first. `field` is the name used in the JSON.
+| Field | Meaning |
+|---|---|
+| `status` | The HTTP status code |
+| `code` | A fixed name for the error. Clients check this |
+| `detail` | A sentence for people. It can change, so clients must not check it |
+| `instance` | The path of the request that failed |
+| `errors` | Only when validation fails. Lists every invalid field, not just the first. `field` is the name used in the JSON |
+
+Spring's built-in errors and the 401 from Spring Security are converted to this
+shape too.
 
 | Status | Code | When |
 |---|---|---|
 | 400 | `VALIDATION_FAILED` | One or more fields are invalid |
 | 400 | `INVALID_REQUEST` | The request cannot be read, such as broken JSON |
 | 401 | `UNAUTHENTICATED` | Not logged in |
+| 401 | `INVALID_CREDENTIALS` | Wrong email or password at login. Never say which one |
 | 403 | `FORBIDDEN` | Board member without the needed role |
 | 404 | `BOARD_NOT_FOUND`, `TASK_NOT_FOUND` | Does not exist, or the user is not a member of the board |
 | 409 | `EMAIL_TAKEN` | The email is already in use |
 | 409 | `WIP_LIMIT_REACHED` | The move would exceed the WIP limit |
+| 500 | `INTERNAL_ERROR` | Unexpected error. `detail` is a general sentence, and the cause goes to the log |
 
 A normal error:
 
 ```json
 {
-  "type": "about:blank",
-  "title": "Not Found",
   "status": 404,
+  "code": "BOARD_NOT_FOUND",
   "detail": "Board not found",
-  "instance": "/api/v1/boards/42",
-  "code": "BOARD_NOT_FOUND"
+  "instance": "/api/v1/boards/42"
 }
 ```
 
@@ -50,12 +58,10 @@ A validation error:
 
 ```json
 {
-  "type": "about:blank",
-  "title": "Bad Request",
   "status": 400,
+  "code": "VALIDATION_FAILED",
   "detail": "Validation failed",
   "instance": "/api/v1/...",
-  "code": "VALIDATION_FAILED",
   "errors": [
     { "field": "email", "message": "must be a well-formed email address" },
     { "field": "password", "message": "must not be blank" }
