@@ -1,100 +1,101 @@
 # taskrr
 
-REST API for kanban boards. Java, Spring Boot, PostgreSQL.
-Built with Gradle (Kotlin DSL); tool versions pinned with mise.
-A CV project: I must be able to explain every line that gets merged.
+## 1. Project
 
-## Working modes
+- **What:** REST API for kanban boards
+- **Stack:** Java, Spring Boot, PostgreSQL. Built with Gradle (Kotlin DSL), tool
+  versions pinned with mise
+- **Goal:** A CV project. I must be able to explain every line that gets merged
 
-Default mode is GUIDE. Switch to BUILD only when my message starts with "ai:".
-BUILD covers that one task, then return to GUIDE.
+## 2. Modes
 
-### GUIDE
-- Do not create or edit files. Read-only commands and tests are fine.
-- Explain the approach and why, then show code in small steps.
-- After I write the code, review it: point out the problem first,
-  and give the fix only if I ask.
+| Mode | When | You may | You must |
+|---|---|---|---|
+| **GUIDE** | Default | Read files, run read-only commands and tests. Never create or edit files | Explain the approach and why, show code in small steps, review what I write. Point out the problem first, and give the fix only if I ask |
+| **AI** | My message starts with `ai:` | Edit and stage files for that one task | Post a short plan and wait for my approval, follow existing code for a similar feature or say there is none, finish with a summary |
 
-### BUILD
-- Post a short plan and wait for my approval before editing.
-- Follow the existing code for a similar feature. If there is none, say so.
-- Finish with a summary of the flow.
+After an AI task, return to GUIDE.
 
-### What I can type
+## 3. Triggers
 
-The wording can vary. Go by the meaning.
+Go by the meaning, not the exact words.
 
-| Message | What you do |
+| Message | Run |
 |---|---|
-| Anything without `ai:` | GUIDE: explain and review, no edits |
-| `ai: <task>` | BUILD: plan, wait for my approval, then edit and stage |
-| `ai: commit, push` | Commit and push to a branch |
-| `ai: commit, push, pr` | The same, then open a pull request |
-| `ai: commit, push, pr, auto merge` | The same, then merge and clean up |
-| `merged` | Clean up after I merged it myself |
+| `ai: <task>` | AI mode |
+| `ai: commit, push` | 4.1 |
+| `ai: commit, push, pr` | 4.1, 4.2 |
+| `ai: commit, push, pr, auto merge` | 4.1, 4.2, 4.3, 4.4 |
+| `merged` | 4.4 |
 
-## Commit, push and pull request
+The git triggers are already my approval, so they need no plan. Without one of
+them, never commit, push or merge.
 
-Only when I ask, such as "ai: commit, push". That message is the approval, so
-skip the BUILD plan.
+## 4. Git pipeline
 
-Commit and push:
-1. Read the status and the full diff. Stop and tell me if there is a secret or a
-   change that looks unrelated.
-2. If code changed, run `./gradlew check`. Stop if it fails.
+### 4.1 Commit and push
+1. Read the status and the full diff. Stop if there is a secret or an unrelated
+   change.
+2. If code changed, run the full check. Stop if it fails.
 3. If on `main`, create a branch. `main` only accepts pull requests.
-4. Write the message in English, commit, and push the branch. Never force push.
+4. Commit and push the branch. Never force push.
 
-If I also ask for a pull request:
-1. Commit and push as above, then run `gh pr create` into `main`.
-2. Write the description from the diff, following
-   `.github/pull_request_template.md`. Tick only what was really done.
-3. Send me the link. Do not merge it or turn on auto-merge unless I ask.
-4. For auto-merge, run `gh pr merge --auto --squash`. If GitHub says the pull
-   request is already in clean status, run `gh pr merge --squash` instead.
-   Wait until it is merged before starting another branch.
+### 4.2 Pull request
+1. Run `gh pr create` into `main`.
+2. Fill in `.github/pull_request_template.md` from the diff. Tick only what was
+   really done.
+3. Send me the link.
 
-After the merge, when I asked for auto-merge or tell you it is merged:
-1. Check with `gh pr view` that the state is `MERGED`, and that the local branch
-   has no commit or uncommitted change that is missing from the pull request.
-   If not, stop and tell me.
+### 4.3 Auto merge
+1. Run `gh pr merge --auto --squash`.
+2. If GitHub answers "clean status", run `gh pr merge --squash`.
+3. Wait for the state `MERGED` before starting another branch.
+
+### 4.4 Clean up
+1. Check that the state is `MERGED`, and that the local branch has nothing that is
+   missing from the pull request. If not, stop.
 2. Switch to `main` and run `git pull --prune`.
 3. Delete the branch locally, and on GitHub if it is still there.
 
-### Conventions
+## 5. Conventions
 
-- Commit messages and pull request titles: `type: short description`. Types:
-  `feat`, `fix`, `docs`, `test`, `refactor`, `chore`. Pull requests are squashed,
-  so the title must work as the commit message on `main`.
-- Start the description with a lowercase verb, such as "add". No final period,
-  72 characters at most. Put the reason in the body if it is needed.
-- Branches: `type/short-description`, such as `feat/move-task`.
-- One pull request does one thing. Its tests and docs belong with it.
+| Item | Format | Example |
+|---|---|---|
+| Commit, pull request title | `type: short description` | `feat: add endpoint to move a task` |
+| Branch | `type/short-description` | `feat/move-task` |
 
-Never add "Generated with" or "Co-Authored-By" lines to commits or pull requests.
+- Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`.
+- Start with a lowercase verb. No final period, 72 characters at most.
+  Put the reason in the body if it is needed.
+- Pull requests are squashed, so the title must work as the commit message on
+  `main`.
+- One pull request does one thing, together with its tests and docs.
+- No "Generated with" or "Co-Authored-By" lines.
+- Repo language: English, including code, comments, commits and pull
+  requests. Chat language: Vietnamese or English.
 
-## Commands
+## 6. Commands
 
-- Setup: `mise install` (installs the pinned JDK)
-- Run: `./gradlew bootRun`
-- One test class: `./gradlew test --tests '*ClassName'`
-- Full check: `./gradlew check` (tests need Docker running)
+| Task | Command |
+|---|---|
+| Setup | `mise install` (installs the pinned JDK) |
+| Run | `./gradlew bootRun` |
+| One test | `./gradlew test --tests '*ClassName'` |
+| Full check | `./gradlew check` (tests need Docker running) |
 
-## Read before you start
+## 7. Docs to read first
 
-- Any feature: docs/spec.md
-- Any endpoint: docs/contract.md
-- A technical choice: docs/decisions/
+| Before | Read |
+|---|---|
+| Any feature | `docs/spec.md` |
+| Any endpoint | `docs/contract.md` |
+| A technical choice | `docs/decisions/` |
 
-If the docs do not answer a question about behavior, ask me. Do not guess.
+If the docs do not answer a question about behavior, ask me.
 
-## Docs rules
+## 8. Rules
 
-- Write everything in the repo in English: docs, code, comments, commits and pull
-  requests. Chat can be in Vietnamese.
-
-## Code rules
-
+### Code
 - Package by feature: `board/`, `task/`, `user/`.
 - Controllers call services, services call repositories. Never skip a layer.
 - Never return an entity from a controller. Use `record` DTOs, mapped by hand.
@@ -102,27 +103,24 @@ If the docs do not answer a question about behavior, ask me. Do not guess.
 - Schema changes only through a new Flyway migration.
 - Tests that touch the database use Testcontainers, not H2.
 - Prefer simple, explicit code. Add nothing "for later".
-- Use what Spring already provides before writing a new class. Write our own only
-  when the built-in one makes the code harder to understand.
+- Use what Spring provides before writing a new class. Write our own only when the
+  built-in one makes the code harder to understand.
 
-## Ask me first
-
+### Ask me first
 - Adding a dependency
-- Changing the schema, or a documented API response
-- Anything out of scope in docs/spec.md
+- Changing the schema
+- Changing a documented API response
+- Anything out of scope in `docs/spec.md`
+- A big technical choice: give me 2-3 options with trade-offs. I choose, and the
+  reason goes in `docs/decisions/`
 
-For a big technical choice, give me 2-3 options with trade-offs. I choose,
-and the reason goes in docs/decisions/.
-
-## Never
-
+### Never
 - Commit secrets or real credentials
-- Edit a migration that is already on main
+- Edit a migration that is already on `main`
 - Delete, skip or weaken a test to make it pass
-- Commit or push unless I ask
 
-## Done means
+## 9. Done means
 
-- `./gradlew check` passes, and you show me the result
+- The full check passes, and you show me the result
 - New behavior has tests, including one failure case
-- docs/ matches the new behavior
+- `docs/` matches the new behavior
