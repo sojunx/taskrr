@@ -50,6 +50,9 @@ If I also ask for a pull request:
 2. Write the description from the diff, following
    `.github/pull_request_template.md`. Tick only what was really done.
 3. Send me the link. Do not merge it or turn on auto-merge unless I ask.
+4. For auto-merge, run `gh pr merge --auto --squash`. If GitHub says the pull
+   request is already in clean status, run `gh pr merge --squash` instead.
+   Wait until it is merged before starting another branch.
 
 After the merge, when I asked for auto-merge or tell you it is merged:
 1. Check with `gh pr view` that the state is `MERGED`, and that the local branch
